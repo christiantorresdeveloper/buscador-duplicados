@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  linux:
+    name: Linux (${{ matrix.compilador }}, sanitizers)
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compilador: [g++, clang++]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Configurar
+        run: cmake --preset sanitizers -DCMAKE_CXX_COMPILER=${{ matrix.compilador }}
+      - name: Compilar
+        run: cmake --build --preset sanitizers
+      - name: Pruebas
+        run: ctest --preset sanitizers
+
+  windows:
+    name: Windows (MSVC)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar
+        run: cmake -S . -B build
+      - name: Compilar
+        run: cmake --build build --config Release
+      - name: Pruebas
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Empaquetar ejecutable
+        run: |
+          mkdir dist
+          copy build\Release\buscador-duplicados.exe dist\
+          copy README.md dist\
+          copy LICENSE dist\
+      - uses: actions/upload-artifact@v4
+        with:
+          name: buscador-duplicados-windows
+          path: dist/
