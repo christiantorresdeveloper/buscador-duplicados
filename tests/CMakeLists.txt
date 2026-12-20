@@ -19,5 +19,11 @@ add_executable(pruebas
     pruebas-argumentos.cpp)
 target_link_libraries(pruebas PRIVATE nucleo Catch2::Catch2WithMain)
 
-include(Catch)
-catch_discover_tests(pruebas)
+if(WIN32)
+    # En Windows, CTest pasaría los nombres de las pruebas (con tildes) por la línea de
+    # comandos en la página de códigos local y Catch2 no los encontraría: se ejecutan todas juntas.
+    add_test(NAME pruebas COMMAND pruebas)
+else()
+    include(Catch)
+    catch_discover_tests(pruebas)
+endif()
